@@ -1,0 +1,110 @@
+{
+  "verifiedOn": "2026-08-18",
+  "tariff": {
+    "agorotPerKwhIncVat": 63.52,
+    "agorotPerKwhExVat": 53.83,
+    "vatRate": 0.18,
+    "note": "Israeli household consumption tariff (תעריף ביתי). Discounts from private suppliers apply to the energy component (רכיב הצריכה) only; the fixed monthly standing charge is never discounted."
+  },
+  "suppliers": [
+    {
+      "slug": "electra-power",
+      "name": "ELECTRA POWER",
+      "nameEn": "Super Power (Electra)",
+      "url": "https://super-power.co.il/",
+      "review": {
+        "score": 2.1, "scale": 5, "n": "500+", "src": "Google", "weight": "low",
+        "note": "Long hold times and billing queries. The score spans Electra's appliance and gas businesses, not just the electricity arm."
+      }
+    },
+    {
+      "slug": "partner-power",
+      "name": "Partner Power",
+      "nameEn": "Partner Power",
+      "url": "https://www.partner.co.il/n/partnerpower/lobby",
+      "review": {
+        "score": 2.8, "scale": 5, "n": "3,000+", "src": "Google", "weight": "low",
+        "note": "Phone hold times; digital channels (WhatsApp, website) reportedly work better. Score covers all of Partner including mobile."
+      }
+    },
+    {
+      "slug": "bezeq-energy",
+      "name": "בזק energy",
+      "nameEn": "Bezeq Energy",
+      "url": "https://www.bezeq.co.il/benergy/",
+      "review": {
+        "score": null, "scale": 5, "n": null, "src": "no reliable rating", "weight": "incident",
+        "note": "March 2025: inflated invoices went out — one customer billed ₪2,148 against a normal under ₪300, another ₪600 → ₪2,000. Bezeq called it a calculation glitch caught before charges landed, and apologised. Service queues of 100+ reported, one wait of 1h45m. The only supplier with a specific documented billing failure."
+      }
+    },
+    {
+      "slug": "amisragas",
+      "name": "אמישראגז חשמל",
+      "nameEn": "Amisragas Electricity",
+      "url": "https://www.amisragas.co.il/amisragas-energy-electricity/",
+      "review": {
+        "score": 1.3, "scale": 10, "n": "7 votes", "src": "sherut.net", "weight": "unanimous",
+        "note": "A 1.3 average over 7 votes has only two possible shapes — six 1s and a 3, or five 1s and two 2s. Nobody rated it above 3. That unanimity is real signal, not small-sample noise: if even half of customers would rate positively, the odds of drawing 7 bottom scores are 0.8%. What 7 votes on a complaints board CANNOT tell you is the rate — how many of all customers feel this way. Complaints concern emergency-line availability and tickets reopened rather than resolved, mostly about the gas business."
+      }
+    },
+    {
+      "slug": "cellcom-energy",
+      "name": "סלקום אנרג׳י",
+      "nameEn": "Cellcom Energy",
+      "url": "https://cellcom.co.il/production/Private/1/energy3/",
+      "review": {
+        "score": null, "scale": 5, "n": null, "src": "no reliable rating", "weight": "none",
+        "note": "Mixed reports, some slow switchovers. Nothing substantiated either way."
+      }
+    },
+    {
+      "slug": "hot-energy",
+      "name": "HOT energy",
+      "nameEn": "HOT Energy",
+      "url": "https://www.hot.net.il/heb/HOTEnergy/",
+      "review": {
+        "score": null, "scale": 5, "n": null, "src": "no reliable rating", "weight": "none",
+        "note": "Nothing substantiated found. Plans are gated to HOT/NEXT subscribers anyway."
+      }
+    },
+    {
+      "slug": "pazgas",
+      "name": "פזגז",
+      "nameEn": "Pazgas",
+      "url": "https://www.pazgas.co.il/he/electricity/",
+      "review": {
+        "score": null, "scale": 5, "n": null, "src": "no reliable rating", "weight": "none",
+        "note": "Nothing substantiated found."
+      }
+    }
+  ],
+  "plans": [
+    { "slug": "bezeq-night",     "supplier": "bezeq-energy",  "name": "חוסכים חכם בלילה", "discount": 0.20,  "days": [0,1,2,3,4],         "hours": [23,7],  "smartMeter": true,  "holidayExclusion": "documented", "condition": null, "note": "Discount does not apply on holidays or holiday eves." },
+    { "slug": "bezeq-247",       "supplier": "bezeq-energy",  "name": "חוסכים חכם 24/7",  "discount": 0.06,  "days": [0,1,2,3,4,5,6],     "hours": null,    "smartMeter": false, "holidayExclusion": "none",       "condition": null, "note": null },
+    { "slug": "bezeq-day",       "supplier": "bezeq-energy",  "name": "חוסכים חכם ביום",  "discount": 0.15,  "days": [0,1,2,3,4],         "hours": [7,17],  "smartMeter": true,  "holidayExclusion": "documented", "condition": null, "note": "Residential tariff only. Not on holidays or holiday eves." },
+
+    { "slug": "cellcom-flat",    "supplier": "cellcom-energy","name": "חסכון משתלם",      "discount": 0.075, "days": [0,1,2,3,4],         "hours": null,    "smartMeter": false, "holidayExclusion": "none",       "condition": null, "note": null },
+    { "slug": "cellcom-day",     "supplier": "cellcom-energy","name": "חסכון ביום",       "discount": 0.20,  "days": [0,1,2,3,4],         "hours": [7,17],  "smartMeter": true,  "holidayExclusion": "assumed",    "condition": null, "note": null },
+    { "slug": "cellcom-family",  "supplier": "cellcom-energy","name": "חסכון למשפחות",    "discount": 0.18,  "days": [0,1,2,3,4],         "hours": [14,20], "smartMeter": true,  "holidayExclusion": "assumed",    "condition": null, "note": null },
+    { "slug": "cellcom-night",   "supplier": "cellcom-energy","name": "חסכון בלילה",      "discount": 0.15,  "days": [0,1,2,3,4,5,6],     "hours": [23,7],  "smartMeter": true,  "holidayExclusion": "assumed",    "condition": null, "note": null },
+
+    { "slug": "hot-night",       "supplier": "hot-energy",    "name": "חוסכים בלילה",     "discount": 0.20,  "days": [0,1,2,3,4],         "hours": [23,7],  "smartMeter": true,  "holidayExclusion": "assumed",    "condition": null, "note": null },
+    { "slug": "hot-day",         "supplier": "hot-energy",    "name": "חוסכים ביום",      "discount": 0.15,  "days": [0,1,2,3,4],         "hours": [7,17],  "smartMeter": true,  "holidayExclusion": "assumed",    "condition": null, "note": null },
+    { "slug": "hot-fixed",       "supplier": "hot-energy",    "name": "חוסכים קבוע",      "discount": 0.06,  "days": [0,1,2,3,4,5,6],     "hours": null,    "smartMeter": false, "holidayExclusion": "none",       "condition": "HOT or NEXT subscribers only.", "note": null },
+    { "slug": "hot-247",         "supplier": "hot-energy",    "name": "חוסכים 24/7",      "discount": 0.05,  "days": [0,1,2,3,4,5,6],     "hours": null,    "smartMeter": false, "holidayExclusion": "none",       "condition": "HOT energy subscribers only.", "note": null },
+
+    { "slug": "electra-day",     "supplier": "electra-power", "name": "מסלול יום",        "discount": 0.21,  "days": [0,1,2,3,4],         "hours": [7,17],  "smartMeter": true,  "holidayExclusion": "assumed",    "condition": null, "note": null },
+    { "slug": "electra-night",   "supplier": "electra-power", "name": "לילה פלוס",        "discount": 0.21,  "days": [0,1,2,3,4],         "hours": [23,7],  "smartMeter": true,  "holidayExclusion": "assumed",    "condition": null, "note": null },
+    { "slug": "electra-10x10",   "supplier": "electra-power", "name": "10X10",            "discount": 0.10,  "days": [0,1,2,3,4],         "hours": [10,22], "smartMeter": true,  "holidayExclusion": "assumed",    "condition": null, "note": null },
+    { "slug": "electra-fixed",   "supplier": "electra-power", "name": "Power",            "discount": 0.065, "days": [0,1,2,3,4,5,6],     "hours": null,    "smartMeter": false, "holidayExclusion": "none",       "condition": null, "note": null },
+
+    { "slug": "pazgas-fixed",    "supplier": "pazgas",        "name": "חוסכים קבוע",      "discount": 0.05,  "days": [0,1,2,3,4,5,6],     "hours": null,    "smartMeter": false, "holidayExclusion": "none",       "condition": null, "note": "Pazgas also offers a 10% yellow-app accrual instead of a discount; not comparable, so excluded." },
+
+    { "slug": "amisragas-fixed", "supplier": "amisragas",     "name": "אמישראגז חשמל",    "discount": 0.07,  "days": [0,1,2,3,4,5,6],     "hours": null,    "smartMeter": false, "holidayExclusion": "none",       "condition": "Requires being an Amisragas private gas customer (building gas system or tanks ordered in the last 18 months).", "note": null },
+
+    { "slug": "partner-night",   "supplier": "partner-power", "name": "חיות לילה",        "discount": 0.20,  "days": [0,1,2,3,4],         "hours": [23,7],  "smartMeter": true,  "holidayExclusion": "assumed",    "condition": null, "note": null },
+    { "slug": "partner-wfh",     "supplier": "partner-power", "name": "עובדים מהבית",     "discount": 0.15,  "days": [0,1,2,3,4],         "hours": [7,17],  "smartMeter": true,  "holidayExclusion": "assumed",    "condition": null, "note": null },
+    { "slug": "partner-fixed",   "supplier": "partner-power", "name": "הנחה קבועה",       "discount": 0.05,  "days": [0,1,2,3,4,5,6],     "hours": null,    "smartMeter": false, "holidayExclusion": "none",       "condition": null, "note": "Discount rises with tenure.",
+      "tiers": [ { "label": "Year 1", "discount": 0.05 }, { "label": "Year 2", "discount": 0.06 }, { "label": "Year 3+", "discount": 0.07 } ] }
+  ]
+}

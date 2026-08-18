@@ -1,0 +1,731 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Israeli Electricity Plan Analyzer</title>
+<meta name="description" content="Compare every Israeli private electricity plan against your own smart-meter data. Runs entirely in your browser — nothing is uploaded.">
+<style>
+:root{
+  color-scheme: light;
+  --bg:#f6f6f4; --surface-1:#fcfcfb; --surface-2:#f0efec;
+  --text-primary:#0b0b0b; --text-secondary:#52514e; --text-muted:#78766f;
+  --line:#e2e1dc; --line-strong:#cdccc5;
+  --series-1:#2a78d6; --series-2:#eb6834;
+  --good:#0ca30c; --warning:#fab219; --serious:#ec835a; --critical:#d03b3b;
+  --seq-1:#cde2fb;--seq-2:#b7d3f6;--seq-3:#9ec5f4;--seq-4:#86b6ef;--seq-5:#6da7ec;
+  --seq-6:#5598e7;--seq-7:#3987e5;--seq-8:#2a78d6;--seq-9:#256abf;--seq-10:#1c5cab;
+  --seq-11:#184f95;--seq-12:#104281;--seq-13:#0d366b;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme: dark;
+    --bg:#131312; --surface-1:#1a1a19; --surface-2:#232322;
+    --text-primary:#ffffff; --text-secondary:#c3c2b7; --text-muted:#95948c;
+    --line:#333331; --line-strong:#4a4a47;
+    --series-1:#3987e5; --series-2:#d95926;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --bg:#131312; --surface-1:#1a1a19; --surface-2:#232322;
+  --text-primary:#ffffff; --text-secondary:#c3c2b7; --text-muted:#95948c;
+  --line:#333331; --line-strong:#4a4a47;
+  --series-1:#3987e5; --series-2:#d95926;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text-primary);
+  font:15px/1.55 ui-sans-serif,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  -webkit-font-smoothing:antialiased}
+.wrap{max-width:1080px;margin:0 auto;padding:28px 20px 80px}
+h1{font-size:26px;line-height:1.2;margin:0 0 6px;letter-spacing:-.02em}
+h2{font-size:17px;margin:0 0 4px;letter-spacing:-.01em}
+h3{font-size:13px;margin:0 0 14px;color:var(--text-secondary);font-weight:600;
+   text-transform:uppercase;letter-spacing:.06em}
+p{margin:0 0 10px;color:var(--text-secondary)}
+.sub{color:var(--text-muted);font-size:13px;margin-bottom:22px}
+.card{background:var(--surface-1);border:1px solid var(--line);border-radius:12px;
+      padding:20px;margin-bottom:16px}
+.hebrew{direction:rtl;unicode-bidi:isolate;display:inline-block}
+.nums{font-variant-numeric:tabular-nums}
+a{color:var(--series-1)}
+.hero{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+.hero-main{flex:1 1 300px;min-width:260px}
+.hero-num{font-size:46px;font-weight:650;letter-spacing:-.03em;line-height:1;
+          font-variant-numeric:tabular-nums;margin:6px 0 2px}
+.hero-plan{font-size:19px;font-weight:600;margin-bottom:2px}
+.hero-side{flex:0 0 auto;display:grid;grid-template-columns:repeat(2,minmax(110px,1fr));gap:12px}
+.tile{background:var(--surface-2);border-radius:9px;padding:11px 13px}
+.tile .k{font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em}
+.tile .v{font-size:19px;font-weight:600;font-variant-numeric:tabular-nums;margin-top:3px}
+.controls{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-end}
+.ctl{display:flex;flex-direction:column;gap:5px}
+.ctl label{font-size:12px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em}
+select,input[type=number]{background:var(--surface-1);color:var(--text-primary);
+  border:1px solid var(--line-strong);border-radius:7px;padding:7px 9px;font:inherit;
+  font-size:14px;min-width:120px}
+.check{display:flex;align-items:center;gap:7px;font-size:14px;color:var(--text-secondary);
+       cursor:pointer;padding:6px 0}
+.check input{width:15px;height:15px;accent-color:var(--series-1);cursor:pointer}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.05em;
+   color:var(--text-muted);font-weight:600;padding:0 10px 8px;border-bottom:1px solid var(--line)}
+th.r,td.r{text-align:right}
+td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+tbody tr:last-child td{border-bottom:none}
+tbody tr.top td{background:color-mix(in srgb,var(--series-1) 7%,transparent)}
+tbody tr.dim{opacity:.42}
+.rank{color:var(--text-muted);font-variant-numeric:tabular-nums;width:26px}
+.badge{display:inline-block;font-size:11px;padding:1px 6px;border-radius:4px;
+       border:1px solid var(--line-strong);color:var(--text-muted);margin-inline-start:6px;
+       white-space:nowrap}
+.badge.warn{border-color:var(--warning);color:var(--text-secondary)}
+.mini{width:64px;height:7px;background:var(--surface-2);border-radius:4px;
+      overflow:hidden;display:inline-block;vertical-align:middle}
+.mini i{display:block;height:100%;background:var(--series-1);border-radius:4px}
+.finding{display:flex;gap:11px;padding:13px 0;border-bottom:1px solid var(--line)}
+.finding:last-child{border-bottom:none}
+.finding .ic{flex:0 0 20px;height:20px;border-radius:50%;display:grid;place-items:center;
+             font-size:12px;font-weight:700;color:#fff;margin-top:1px}
+.finding .bd{flex:1;min-width:0}
+.finding .ti{font-weight:600;font-size:14.5px;margin-bottom:3px}
+.finding .tx{font-size:13.5px;color:var(--text-secondary)}
+.chartbox{position:relative}
+svg{display:block;width:100%;height:auto;overflow:visible}
+.grid line{stroke:var(--line);stroke-width:1}
+.axis text{fill:var(--text-muted);font-size:11px;font-variant-numeric:tabular-nums}
+.bar{fill:var(--series-1)}
+.bar:hover{fill:var(--series-2)}
+.tip{position:absolute;pointer-events:none;opacity:0;transition:opacity .1s;
+     background:var(--text-primary);color:var(--bg);font-size:12px;padding:6px 9px;
+     border-radius:6px;white-space:nowrap;z-index:20;transform:translate(-50%,-125%);
+     font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--text-secondary);
+        margin-top:10px;align-items:center}
+.legend .sw{width:11px;height:11px;border-radius:3px;display:inline-block;
+            margin-inline-end:6px;vertical-align:-1px}
+.note{font-size:12.5px;color:var(--text-muted);margin-top:10px}
+.toggle{position:fixed;top:14px;right:14px;background:var(--surface-1);
+        border:1px solid var(--line-strong);border-radius:7px;color:var(--text-secondary);
+        padding:6px 11px;font:inherit;font-size:12.5px;cursor:pointer;z-index:50}
+.drop{border:1.5px dashed var(--line-strong);border-radius:10px;padding:34px 22px;
+      text-align:center;color:var(--text-muted);font-size:14px;cursor:pointer}
+.drop:hover,.drop.over{border-color:var(--series-1);color:var(--text-secondary)}
+.drop b{display:block;color:var(--text-primary);font-size:16px;margin-bottom:6px}
+details summary{cursor:pointer;font-size:13.5px;color:var(--text-secondary);padding:4px 0}
+ol.steps{margin:12px 0 0;padding-inline-start:20px;font-size:13.5px;color:var(--text-secondary)}
+ol.steps li{margin-bottom:6px}
+.hidden{display:none !important}
+@media(max-width:640px){
+  .hero-side{grid-template-columns:repeat(2,1fr);width:100%}
+  .hero-num{font-size:38px}
+  th,td{padding-left:6px;padding-right:6px;font-size:13px}
+  .hide-s{display:none}
+}
+</style>
+</head>
+<body>
+<button class="toggle" id="themeBtn">◐ theme</button>
+<div class="wrap">
+
+<h1>Israeli Electricity Plan Analyzer</h1>
+<p class="sub" id="metaLine">Compare every private supplier plan against your own smart-meter data.</p>
+
+<!-- EMPTY STATE -->
+<div id="empty">
+  <div class="card">
+    <h2>Load your consumption file</h2>
+    <p style="font-size:13.5px">Everything runs in your browser. Your file is never uploaded, and this page has no analytics and no backend.</p>
+    <div class="drop" id="drop"><b>Drop your IEC consumption CSV here</b>
+      or click to choose a file
+      <input type="file" id="file" accept=".csv,text/csv" hidden></div>
+    <ol class="steps">
+      <li>Sign in to your personal area at <a href="https://www.iec.co.il/consumption-info-menu" target="_blank" rel="noopener">חברת החשמל</a>.</li>
+      <li>Request the consumption data file (נתוני צריכה) for the last 12 months — it arrives by email in a few minutes.</li>
+      <li>Drop the CSV above. It contains one reading per 15 minutes.</li>
+    </ol>
+    <p class="note">No smart meter? Only the flat-discount plans apply to you — the table will mark the rest as unavailable.</p>
+  </div>
+</div>
+
+<!-- RESULTS -->
+<div id="results" class="hidden">
+
+<div class="card">
+  <div class="hero">
+    <div class="hero-main">
+      <h3 style="margin-bottom:8px">Cheapest plan for your actual usage</h3>
+      <div class="hero-plan" id="bestName">—</div>
+      <div style="font-size:13.5px;color:var(--text-muted)" id="bestTerms">—</div>
+      <div class="hero-num" id="bestIls">—</div>
+      <div style="font-size:13.5px;color:var(--text-secondary)" id="bestPct">—</div>
+      <div id="bestWarn" style="margin-top:10px"></div>
+    </div>
+    <div class="hero-side">
+      <div class="tile"><div class="k">Analyzed</div><div class="v nums" id="tKwh">—</div></div>
+      <div class="tile"><div class="k">Cost today</div><div class="v nums" id="tCost">—</div></div>
+      <div class="tile"><div class="k">Runner-up gap</div><div class="v nums" id="tGap">—</div></div>
+      <div class="tile"><div class="k">Best TOU plan</div><div class="v nums" id="tTou">—</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <h3>Assumptions</h3>
+  <div class="controls">
+    <div class="ctl"><label for="win">Period</label>
+      <select id="win">
+        <option value="365">Last 12 months</option>
+        <option value="90">Last 3 months</option>
+        <option value="0">All data</option>
+      </select></div>
+    <div class="ctl"><label for="tariff">IEC tariff (ag/kWh)</label>
+      <input type="number" id="tariff" step="0.01" min="1"></div>
+    <div class="ctl"><label for="meter">Meter</label>
+      <select id="meter">
+        <option value="smart">Smart (all plans)</option>
+        <option value="basic">Basic (flat plans only)</option>
+      </select></div>
+    <div class="ctl" id="tierWrap"><label for="ptier">Partner tenure</label>
+      <select id="ptier"></select></div>
+    <div class="ctl"><label for="hol">Holidays &amp; eves</label>
+      <select id="hol">
+        <option value="all">No discount — all TOU plans</option>
+        <option value="doc">No discount — documented only</option>
+        <option value="none">Ignore holidays</option>
+      </select></div>
+    <div style="display:flex;flex-direction:column">
+      <label class="check"><input type="checkbox" id="elig"> Hide plans with eligibility conditions</label>
+      <label class="check"><input type="checkbox" id="nightShift"> Night window follows the night's <em>start</em> day</label>
+    </div>
+  </div>
+  <p class="note" id="ctlNote"></p>
+  <details id="holBox" style="margin-top:4px"><summary>Holiday &amp; eve dates used</summary>
+    <div id="holList" style="margin-top:8px"></div></details>
+</div>
+
+<div class="card">
+  <h2>Every plan, ranked by money saved</h2>
+  <p style="font-size:13.5px">Savings are on the energy charge, computed interval-by-interval against your real meter data.</p>
+  <div class="chartbox" style="margin:16px 0 20px"><div id="rankChart"></div><div class="tip" id="tipRank"></div></div>
+  <div style="overflow-x:auto">
+  <table>
+    <thead><tr>
+      <th class="rank"></th><th>Provider</th><th>Plan</th>
+      <th class="r">Headline</th><th class="r hide-s">In window</th>
+      <th class="r">Effective</th><th class="r">₪ / year</th>
+    </tr></thead>
+    <tbody id="planRows"></tbody>
+  </table>
+  </div>
+  <p class="note">“Headline” is the advertised discount. “In window” is the share of your kWh that actually falls inside it. “Effective” = headline × in-window share.</p>
+</div>
+
+<div class="card">
+  <h2>Service reputation</h2>
+  <p style="font-size:13.5px" id="revDate"></p>
+  <div id="reviewList" style="margin-top:16px"></div>
+  <div style="margin-top:18px;padding:14px 16px;background:var(--surface-2);border-radius:9px">
+    <div style="font-weight:600;font-size:14px;margin-bottom:6px">Why this matters less than it looks</div>
+    <p style="font-size:13.5px;margin:0">Under the reform the IEC still owns the cables, poles, transformers and your meter, and stays responsible for every fault — it is barred from deprioritising customers who switched. There is no commitment period and no exit penalty, and no technician visit. A bad supplier therefore costs you billing hassle, never electricity, and you can leave the moment it annoys you. That caps the downside on this whole column.</p>
+  </div>
+  <p class="note">Ratings are weak evidence: the Google scores cover each parent company's main business (mobile, appliances, gas) rather than its electricity arm; Israeli utility ratings sit at 1.5–3 almost universally because people review when angry; and several comparison sites are affiliate operations.</p>
+</div>
+
+<div class="card">
+  <h2>Why time-of-use plans may or may not suit you</h2>
+  <p style="font-size:13.5px">A discount window only pays off if your consumption is concentrated inside it.</p>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:26px;margin-top:18px">
+    <div>
+      <h3>Average kWh by hour of day</h3>
+      <div class="chartbox"><div id="hourChart"></div><div class="tip" id="tipHour"></div></div>
+      <p class="note" id="flatNote"></p>
+    </div>
+    <div>
+      <h3>Share of kWh by day of week</h3>
+      <div class="chartbox"><div id="dowChart"></div><div class="tip" id="tipDow"></div></div>
+      <p class="note" id="dowNote"></p>
+    </div>
+  </div>
+  <div style="margin-top:28px">
+    <h3>Consumption heatmap — day of week × hour</h3>
+    <div class="chartbox"><div id="heatChart"></div><div class="tip" id="tipHeat"></div></div>
+    <div class="legend" id="heatLegend"></div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Monthly consumption</h2>
+  <div class="chartbox" style="margin-top:14px"><div id="monthChart"></div><div class="tip" id="tipMonth"></div></div>
+  <p class="note">Bars outside the selected period are shown faded.</p>
+</div>
+
+<div class="card">
+  <h2>Method</h2>
+  <div id="findings"></div>
+</div>
+
+<div class="card">
+  <h2>Your data</h2>
+  <p style="font-size:13.5px" id="cacheNote"></p>
+  <div style="display:flex;gap:10px;flex-wrap:wrap">
+    <button id="loadOther" class="toggle" style="position:static">Load a different CSV</button>
+    <button id="clearData" class="toggle" style="position:static">Forget my data</button>
+  </div>
+  <p class="note">Your readings are cached in this browser's localStorage so you don't have to re-upload. They never leave your device. “Forget my data” erases the cache.</p>
+</div>
+
+</div><!-- /results -->
+
+<p class="note" style="text-align:center;margin-top:30px" id="footer"></p>
+</div>
+
+<script>
+const PLANDATA = __PLANS__;
+const HOLIDAYS = __HOLIDAYS__;
+const BUILD    = __BUILD__;
+
+/* ---------- plan model ---------- */
+const SUPPLIERS = Object.fromEntries(PLANDATA.suppliers.map(s => [s.slug, s]));
+const PLANS = PLANDATA.plans.map(p => {
+  const sup = SUPPLIERS[p.supplier] || { name: p.supplier, review: null };
+  return {
+    s: p.slug, p: sup.name, url: sup.url, n: p.name,
+    d: [[p.days, p.hours, p.discount]],
+    smart: p.smartMeter ? 1 : 0,
+    cond: p.condition ? 1 : 0,
+    hol: p.holidayExclusion === 'documented' ? 1 : 0,
+    tiers: p.tiers || null,
+    note: [p.condition, p.note].filter(Boolean).join(' ') || null,
+  };
+});
+const REVIEWS = Object.fromEntries(
+  PLANDATA.suppliers.filter(s => s.review).map(s => [s.name, s.review]));
+
+/* ---------- data model ---------- */
+let R = null;
+const DAY_MS = 86400000;
+const dayNumOf = (y,m,d) => Math.round(Date.UTC(y,m-1,d)/DAY_MS);
+const dateOf   = n => new Date(n*DAY_MS);
+const HOL_DAYS = new Set(Object.keys(HOLIDAYS).map(s=>{
+  const [y,m,d]=s.split('-').map(Number); return dayNumOf(y,m,d);
+}));
+
+const RE_DATE=/^\s*(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})\s*$/;
+const RE_TIME=/^\s*(\d{1,2}):(\d{2})(?::\d{2})?\s*$/;
+function splitCsvLine(line){
+  const out=[]; let cur='', q=false;
+  for(let i=0;i<line.length;i++){
+    const c=line[i];
+    if(q){ if(c==='"'){ if(line[i+1]==='"'){cur+='"';i++;} else q=false; } else cur+=c; }
+    else if(c==='"') q=true;
+    else if(c===','){ out.push(cur); cur=''; }
+    else cur+=c;
+  }
+  out.push(cur); return out;
+}
+/* Detection rule: a date cell immediately followed by a time cell, then the first
+   parseable non-negative number after it. Works on IEC exports regardless of the
+   leading meter/type columns, and skips headers and separator rows. */
+function parseCsv(text){
+  const dayNum=[],dow=[],hf=[],k=[]; let skipped=0;
+  for(const raw of text.split(/\r?\n/)){
+    if(!raw.trim()) continue;
+    const cells=splitCsvLine(raw); let sawDate=false;
+    for(let t=0;t<cells.length-1;t++){
+      const md=RE_DATE.exec(cells[t]), mt=RE_TIME.exec(cells[t+1]);
+      if(!md||!mt) continue;
+      sawDate=true;
+      let val=null;
+      for(let j=t+2;j<cells.length;j++){
+        const s=cells[j].trim().replace(/,/g,'');
+        if(s==='') continue;
+        const v=Number(s);
+        if(Number.isFinite(v)&&v>=0){ val=v; break; }
+      }
+      if(val===null){ skipped++; break; }
+      let yy=+md[3]; if(yy<100) yy+=2000;
+      const dn=dayNumOf(yy,+md[2],+md[1]);
+      dayNum.push(dn); dow.push(dateOf(dn).getUTCDay());
+      hf.push(+mt[1]+(+mt[2])/60); k.push(val);
+      break;
+    }
+    if(!sawDate && cells.some(c=>RE_DATE.test(c))) skipped++;
+  }
+  if(!dayNum.length) return null;
+  return {R:{dayNum:Int32Array.from(dayNum),dow:Uint8Array.from(dow),
+             hf:Float32Array.from(hf),k:Float32Array.from(k),n:dayNum.length}, skipped};
+}
+
+/* ---------- cache ---------- */
+const CACHE_KEY='electricity-analyzer:readings:v1';
+function saveCache(R,name){
+  try{
+    const rows=[];
+    for(let i=0;i<R.n;i++) rows.push(R.dayNum[i]+','+R.hf[i].toFixed(2)+','+R.k[i].toFixed(3));
+    localStorage.setItem(CACHE_KEY,JSON.stringify({name,at:new Date().toISOString(),rows}));
+  }catch(e){ /* quota or private mode — analysis still works this session */ }
+}
+function loadCache(){
+  try{
+    const raw=localStorage.getItem(CACHE_KEY); if(!raw) return null;
+    const o=JSON.parse(raw); const N=o.rows.length;
+    const dayNum=new Int32Array(N),dow=new Uint8Array(N),hf=new Float32Array(N),k=new Float32Array(N);
+    o.rows.forEach((r,i)=>{ const [a,b,c]=r.split(',');
+      dayNum[i]=+a; hf[i]=+b; k[i]=+c; dow[i]=dateOf(+a).getUTCDay(); });
+    return {R:{dayNum,dow,hf,k,n:N}, name:o.name, at:o.at};
+  }catch(e){ return null; }
+}
+
+/* ---------- scoring ---------- */
+function inWindow(h,w){ if(!w) return true; const [a,b]=w;
+  return a<b ? (h>=a&&h<b) : (h>=a||h<b); }
+function buildMask(days){
+  const {dayNum}=R; let max=-Infinity;
+  for(let i=0;i<R.n;i++) if(dayNum[i]>max) max=dayNum[i];
+  return {from: days? max-days+1 : -Infinity, max};
+}
+function scorePlan(plan,from,shiftNight,holMode){
+  const {dayNum,dow,hf,k}=R;
+  const applyHol = holMode==='all' ? true : (holMode==='doc' ? !!plan.hol : false);
+  let tot=0, disc=0, inWin=0, lost=0;
+  for(let i=0;i<R.n;i++){
+    if(dayNum[i]<from) continue;
+    const kk=k[i]; tot+=kk;
+    const isHol=HOL_DAYS.has(dayNum[i]);
+    let best=0,bestNoHol=0;
+    for(const [days,w,pct] of plan.d){
+      let dw=dow[i];
+      if(w && w[0]>w[1] && shiftNight && hf[i]<w[1]) dw=(dw+6)%7;
+      if(days.indexOf(dw)<0 || !inWindow(hf[i],w)) continue;
+      if(pct>bestNoHol) bestNoHol=pct;
+      if(w && applyHol && isHol) continue;
+      if(pct>best) best=pct;
+    }
+    if(best>0){ disc+=best*kk; inWin+=kk; }
+    if(bestNoHol>best) lost+=(bestNoHol-best)*kk;
+  }
+  return {tot, eff: tot?disc/tot:0, cover: tot?inWin/tot:0, holLoss:lost,
+          headline: Math.max(...plan.d.map(x=>x[2]))};
+}
+
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+const ils = v => '₪' + Math.round(v).toLocaleString('en-US');
+const pct = (v,d=1) => (v*100).toFixed(d) + '%';
+const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const heb = s => '<span class="hebrew">'+esc(s)+'</span>';
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const DOWN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const fmtDate = dn => { const d=dateOf(dn);
+  return d.getUTCDate()+' '+MON[d.getUTCMonth()]+' '+d.getUTCFullYear(); };
+function termsOf(p){
+  const [days,w,v]=p.d[0];
+  const dayTxt = days.length===7 ? 'every day'
+    : days.length===5 && days.every(d=>d<5) ? 'Sun–Thu'
+    : days.map(d=>DOWN[d]).join(', ');
+  const hTxt = w ? String(w[0]).padStart(2,'0')+':00–'+String(w[1]).padStart(2,'0')+':00' : 'all hours';
+  return pct(v, v*100%1?1:0)+' · '+dayTxt+' · '+hTxt;
+}
+
+/* ---------- chart kit ---------- */
+const svgEl=(w,h)=>`<svg viewBox="0 0 ${w} ${h}" role="img">`;
+function bindTip(host,tipEl){
+  host.querySelectorAll('[data-tip]').forEach(el=>{
+    el.addEventListener('mouseenter',()=>{
+      const r=el.getBoundingClientRect(), hr=host.getBoundingClientRect();
+      tipEl.innerHTML=el.dataset.tip; tipEl.style.opacity='1';
+      tipEl.style.left=(r.left-hr.left+r.width/2)+'px';
+      tipEl.style.top=(r.top-hr.top)+'px';
+    });
+    el.addEventListener('mouseleave',()=>{tipEl.style.opacity='0';});
+  });
+}
+function vbars(host,tip,items,{h=190,fmt=v=>v.toFixed(2),unit=''}={}){
+  const W=560,PL=34,PB=22,PT=8,iw=(W-PL)/items.length;
+  const max=Math.max(...items.map(d=>d.v))||1, ticks=[0,max/2,max];
+  let s=svgEl(W,h)+'<g class="grid">';
+  ticks.forEach(t=>{const y=PT+(h-PT-PB)*(1-t/max);
+    s+=`<line x1="${PL}" x2="${W}" y1="${y}" y2="${y}"/>`;});
+  s+='</g><g class="axis">';
+  ticks.forEach(t=>{const y=PT+(h-PT-PB)*(1-t/max);
+    s+=`<text x="${PL-6}" y="${y+3.5}" text-anchor="end">${fmt(t)}</text>`;});
+  s+='</g>';
+  items.forEach((d,i)=>{
+    const bh=Math.max(1,(h-PT-PB)*(d.v/max)),x=PL+i*iw+1,y=h-PB-bh,bw=Math.max(1,iw-2);
+    s+=`<rect class="bar" x="${x}" y="${y}" width="${bw}" height="${bh}" rx="3"${d.faded?' opacity=".32"':''}
+         data-tip="${esc(d.label)}: <b>${fmt(d.v)}${unit}</b>"/>`;
+  });
+  s+='<g class="axis">';
+  items.forEach((d,i)=>{ if(d.tick)
+    s+=`<text x="${PL+i*iw+iw/2}" y="${h-6}" text-anchor="middle">${d.tick}</text>`;});
+  s+='</g></svg>';
+  host.innerHTML=s; bindTip(host,tip);
+}
+function hbars(host,tip,items){
+  const W=560,rowH=21,LW=176,VW=64,h=items.length*rowH+6;
+  const max=Math.max(...items.map(d=>d.v))||1;
+  let s=svgEl(W,h);
+  items.forEach((d,i)=>{
+    const y=i*rowH+3,bw=Math.max(2,(W-LW-VW)*(d.v/max));
+    s+=`<text x="${LW-8}" y="${y+11.5}" text-anchor="end" fill="var(--text-secondary)"
+          font-size="11.5"${d.dim?' opacity=".5"':''}>${esc(d.label)}</text>`;
+    s+=`<rect x="${LW}" y="${y+2.5}" width="${bw}" height="11" rx="4" fill="var(--series-1)"
+          opacity="${d.dim?.3:(i===0?1:.62)}" data-tip="${esc(d.tip)}"/>`;
+    s+=`<text x="${LW+bw+7}" y="${y+11.5}" font-size="11.5" fill="var(--text-primary)"
+          class="nums"${d.dim?' opacity=".5"':''}>${esc(d.val)}</text>`;
+  });
+  host.innerHTML=s+'</svg>'; bindTip(host,tip);
+}
+const SEQ=[1,2,3,4,5,6,7,8,9,10,11,12,13].map(i=>
+  getComputedStyle(document.documentElement).getPropertyValue('--seq-'+i).trim());
+
+/* ---------- render ---------- */
+function render(){
+  if(!R) return;
+  const days=+$('win').value||null;
+  const tariff=(+$('tariff').value||PLANDATA.tariff.agorotPerKwhIncVat)/100;
+  const smart=$('meter').value==='smart';
+  const hideElig=$('elig').checked;
+  const shift=$('nightShift').checked;
+  const holMode=$('hol').value;
+  const {from,max}=buildMask(days);
+
+  const tierPlan=PLANS.find(p=>p.tiers);
+  if(tierPlan && $('ptier').value){
+    const t=tierPlan.tiers[+$('ptier').value];
+    tierPlan.d[0][2]=t.discount;
+    tierPlan.note=`Discount rises with tenure: `+
+      tierPlan.tiers.map(x=>`${x.label} ${pct(x.discount,0)}`).join(', ')+
+      `. Scored here at ${pct(t.discount,0)}.`;
+  }
+
+  const {dayNum,dow,hf,k}=R;
+  let tot=0,minD=Infinity; const dset=new Set();
+  const hourSum=new Float64Array(24), hourDays=Array.from({length:24},()=>new Set());
+  const dowSum=new Float64Array(7);
+  const heat=new Float64Array(168), heatDays=Array.from({length:168},()=>new Set());
+  const months=new Map();
+  for(let i=0;i<R.n;i++){
+    const dn=dayNum[i],kk=k[i],hr=Math.floor(hf[i]);
+    const d=dateOf(dn),mk=d.getUTCFullYear()*12+d.getUTCMonth();
+    let m=months.get(mk); if(!m){m={v:0,inWin:false};months.set(mk,m);}
+    m.v+=kk; if(dn>=from) m.inWin=true;
+    if(dn<from) continue;
+    tot+=kk; if(dn<minD) minD=dn; dset.add(dn);
+    hourSum[hr]+=kk; hourDays[hr].add(dn); dowSum[dow[i]]+=kk;
+    const c=dow[i]*24+hr; heat[c]+=kk; heatDays[c].add(dn);
+  }
+  const nDays=dset.size, yearScale=nDays?365/nDays:1;
+  const annualCost=tot*yearScale*tariff;
+
+  let rows=PLANS.map(p=>{
+    const r=scorePlan(p,from,shift,holMode);
+    return {p,...r,ils:r.eff*annualCost,blocked:(!smart&&p.smart),elig:!!p.cond};
+  }).sort((a,b)=>b.ils-a.ils||b.eff-a.eff);
+
+  const visible=rows.filter(r=>!r.blocked&&!(hideElig&&r.elig));
+  const best=visible[0], second=visible[1];
+  const bestTou=visible.filter(r=>r.p.d[0][1])[0];
+
+  if(best){
+    $('bestName').innerHTML=heb(best.p.n)+' <span style="color:var(--text-muted);font-weight:400">·</span> '+heb(best.p.p);
+    $('bestTerms').textContent=termsOf(best.p);
+    $('bestIls').textContent=ils(best.ils)+' / year';
+    $('bestPct').textContent=pct(best.eff,1)+' off your energy charge — '+
+      (best.cover>=.999?'the discount covers every kWh you use'
+                       :pct(best.cover,0)+' of your kWh fall inside the discount window');
+    const warns=[];
+    if(best.p.note) warns.push([best.p.cond?'warning':'line-strong',best.p.cond?'warning':'text-muted',
+      best.p.cond?'!':'i',best.p.cond?'Eligibility condition':'Plan terms',best.p.note]);
+    const rv=REVIEWS[best.p.p];
+    if(rv&&(rv.weight==='incident'||rv.weight==='unanimous')){
+      const gap=second?ils(best.ils-second.ils):null;
+      warns.push(['critical','critical','!','Service warning',
+        (rv.weight==='unanimous'
+          ?`Every one of the ${rv.n} on ${rv.src} rated this supplier at the bottom of the scale. `
+          :`This supplier has a documented billing failure on record. `)+
+        (gap?`It is only ${gap}/year ahead of the runner-up — thin compensation for a service risk. See Service reputation below.`
+            :`See Service reputation below.`)]);
+    }
+    $('bestWarn').innerHTML=warns.map(([bd,ic,gl,ti,tx])=>
+      `<div class="finding" style="padding:10px 12px;margin-bottom:6px;border:1px solid var(--${bd});border-radius:8px">
+         <div class="ic" style="background:var(--${ic});color:#000">${gl}</div>
+         <div class="bd"><div class="ti">${esc(ti)}</div><div class="tx">${esc(tx)}</div></div></div>`).join('');
+    $('tGap').textContent=second?ils(best.ils-second.ils)+'/yr':'—';
+    $('tTou').innerHTML=bestTou?ils(bestTou.ils)+'<span style="font-size:12px;color:var(--text-muted)">/yr</span>':'—';
+  }
+  $('tKwh').textContent=Math.round(tot).toLocaleString('en-US')+' kWh';
+  $('tCost').textContent=ils(tot*tariff);
+  $('metaLine').textContent=
+    `${R.n.toLocaleString('en-US')} intervals loaded · analyzing ${nDays} days, ${fmtDate(minD)} – ${fmtDate(max)} · ${Math.round(tot).toLocaleString('en-US')} kWh`;
+
+  const holIn=[...dset].filter(d=>HOL_DAYS.has(d));
+  const holSunThu=holIn.filter(d=>dateOf(d).getUTCDay()<5);
+  $('ctlNote').innerHTML=
+    `Annualized from ${nDays} days of data (×${yearScale.toFixed(2)}). At ${(tariff*100).toFixed(2)} ag/kWh your energy charge runs about ${ils(annualCost)}/year.`+
+    (holMode==='none'?` Holiday exclusions are switched off.`
+      :` ${holIn.length} holiday/eve days fall in this period (${holSunThu.length} on Sun–Thu, where they actually cost you discount).`)+
+    (nDays<300?` <b style="color:var(--serious)">Caution:</b> a ${nDays}-day window is seasonally biased — these ${nDays} days are scaled to a full year, so the ₪ figures are inflated if the period is peak summer or winter. Use the 12-month window for the decision.`:'');
+  $('holBox').style.display=holMode==='none'?'none':'';
+  $('holList').innerHTML='<table style="font-size:13px"><tbody>'+holIn.map(d=>{
+    const dt=dateOf(d),w=dt.getUTCDay();
+    return `<tr><td class="nums" style="width:110px">${fmtDate(d)}</td>
+      <td style="width:44px;color:var(--text-muted)">${DOWN[w]}</td>
+      <td>${heb(HOLIDAYS[dt.toISOString().slice(0,10)]||'')}</td>
+      <td style="color:var(--text-muted);font-size:12px">${w<5?'costs discount':'already outside Sun–Thu'}</td></tr>`;
+  }).join('')+'</tbody></table>';
+
+  hbars($('rankChart'),$('tipRank'),rows.filter(r=>!r.blocked).slice(0,8).map(r=>({
+    label:r.p.p+' · '+r.p.n, v:r.ils, val:ils(r.ils), dim:hideElig&&r.elig,
+    tip:`${pct(r.headline,0)} headline → <b>${pct(r.eff,1)} effective</b> · ${pct(r.cover,0)} of kWh in window`})));
+
+  $('planRows').innerHTML=rows.map((r,i)=>{
+    const dim=r.blocked||(hideElig&&r.elig), isTop=best&&r.p.s===best.p.s;
+    const rv=REVIEWS[r.p.p];
+    let chip='';
+    if(rv){
+      if(rv.weight==='incident') chip=`<span class="badge warn" title="${esc(rv.note)}">billing incident</span>`;
+      else if(rv.score!==null) chip=`<span class="badge" title="${esc(rv.src)} — ${esc(rv.note)}">${rv.score}/${rv.scale} · ${esc(rv.n)}</span>`;
+    }
+    return `<tr class="${isTop?'top':''} ${dim?'dim':''}">
+      <td class="rank">${i+1}</td>
+      <td>${heb(r.p.p)}${chip}</td>
+      <td>${r.p.url?`<a href="${esc(r.p.url)}" target="_blank" rel="noopener">${heb(r.p.n)}</a>`:heb(r.p.n)}${r.p.smart?'<span class="badge">smart</span>':''}${r.p.note?`<span class="badge${r.elig?' warn':''}" title="${esc(r.p.note)}">${r.elig?'eligibility':'terms'}</span>`:''}</td>
+      <td class="r nums">${pct(r.headline,r.headline*100%1?1:0)}</td>
+      <td class="r hide-s"><span class="mini"><i style="width:${(r.cover*100).toFixed(0)}%"></i></span>
+        <span class="nums" style="font-size:12px;color:var(--text-muted);margin-inline-start:6px">${pct(r.cover,0)}</span></td>
+      <td class="r nums"><b>${pct(r.eff,1)}</b></td>
+      <td class="r nums">${ils(r.ils)}${r.holLoss>0?`<div style="font-size:11px;color:var(--serious)" title="lost to holidays &amp; eves">−${ils(r.holLoss*tariff*yearScale)} hol</div>`:''}</td>
+    </tr>`;}).join('');
+
+  vbars($('hourChart'),$('tipHour'),Array.from({length:24},(_,h)=>({
+    label:String(h).padStart(2,'0')+':00',
+    v:hourDays[h].size?hourSum[h]/hourDays[h].size:0,
+    tick:h%6===0?String(h).padStart(2,'0'):''})),{fmt:v=>v.toFixed(1),unit:' kWh'});
+  const hv=Array.from({length:24},(_,h)=>hourDays[h].size?hourSum[h]/hourDays[h].size:0);
+  const peak=Math.max(...hv),trough=Math.min(...hv.filter(v=>v>0))||1;
+  $('flatNote').textContent=`Peak hour is ${(peak/trough).toFixed(1)}× the quietest hour. `+
+    (peak/trough<3?'A profile this flat means no discount window can capture much of your usage.'
+                  :'The peakier your profile, the more a well-matched window is worth.');
+
+  const dowTot=dowSum.reduce((a,b)=>a+b,0);
+  vbars($('dowChart'),$('tipDow'),Array.from({length:7},(_,d)=>({
+    label:DOWN[d],v:dowTot?dowSum[d]/dowTot*100:0,tick:DOWN[d]})),{fmt:v=>v.toFixed(0),unit:'%'});
+  const wknd=dowTot?(dowSum[5]+dowSum[6])/dowTot:0;
+  $('dowNote').textContent=`Fri+Sat carry ${pct(wknd,0)} of your consumption and are ${pct(2/7,0)} of the week. `+
+    (wknd>2/7?'Every Sun–Thu plan ignores that block.':'That works in favour of Sun–Thu plans.');
+
+  const hmax=Math.max(...Array.from({length:168},(_,c)=>heatDays[c].size?heat[c]/heatDays[c].size:0))||1;
+  const CW=560,cellW=(CW-34)/24,cellH=17;
+  let hs=svgEl(CW,7*cellH+20);
+  for(let d=0;d<7;d++){
+    hs+=`<text x="28" y="${d*cellH+12}" text-anchor="end" font-size="10.5" fill="var(--text-muted)">${DOWN[d]}</text>`;
+    for(let h=0;h<24;h++){
+      const c=d*24+h,v=heatDays[c].size?heat[c]/heatDays[c].size:0;
+      hs+=`<rect x="${34+h*cellW+1}" y="${d*cellH+1}" width="${cellW-2}" height="${cellH-2}" rx="2"
+            fill="${SEQ[Math.min(12,Math.floor(v/hmax*12.999))]}"
+            data-tip="${DOWN[d]} ${String(h).padStart(2,'0')}:00 — <b>${v.toFixed(2)} kWh</b>"/>`;
+    }
+  }
+  for(let h=0;h<24;h+=6) hs+=`<text x="${34+h*cellW+cellW/2}" y="${7*cellH+13}" text-anchor="middle" font-size="10.5" fill="var(--text-muted)">${String(h).padStart(2,'0')}</text>`;
+  $('heatChart').innerHTML=hs+'</svg>'; bindTip($('heatChart'),$('tipHeat'));
+  $('heatLegend').innerHTML='<span style="color:var(--text-muted)">low</span>'+
+    SEQ.map(c=>`<span class="sw" style="background:${c};margin:0 1px"></span>`).join('')+
+    `<span style="color:var(--text-muted)">high (${hmax.toFixed(1)} kWh/h)</span>`;
+
+  const mk=[...months.keys()].sort((a,b)=>a-b);
+  vbars($('monthChart'),$('tipMonth'),mk.map(key=>{
+    const m=months.get(key),y=Math.floor(key/12),mo=key%12;
+    return {label:MON[mo]+' '+y,v:m.v,faded:!m.inWin,
+            tick:mo===0?String(y).slice(2):(mo%3===0?MON[mo][0]:'')};}),
+    {fmt:v=>Math.round(v),unit:' kWh',h:170});
+}
+
+/* ---------- static panels ---------- */
+const WEIGHT={low:['warning','score reflects the parent company'],
+              incident:['critical','documented billing failure'],
+              unanimous:['critical','every voter rated it bottom — small, self-selected sample'],
+              none:['text-muted','no usable data']};
+$('reviewList').innerHTML=Object.entries(REVIEWS)
+ .sort((a,b)=>((b[1].score??-1)/b[1].scale)-((a[1].score??-1)/a[1].scale))
+ .map(([prov,r])=>{
+  const [col,tag]=WEIGHT[r.weight]||WEIGHT.none;
+  const val=r.score===null?'—':`${r.score}<span style="font-size:13px;color:var(--text-muted)">/${r.scale}</span>`;
+  return `<div class="finding">
+    <div style="flex:0 0 74px;text-align:center">
+      <div class="nums" style="font-size:21px;font-weight:650;color:var(--${col})">${val}</div>
+      <div style="font-size:10.5px;color:var(--text-muted)">${esc(r.n||r.src)}</div></div>
+    <div class="bd"><div class="ti">${heb(prov)}<span class="badge" style="border-color:var(--${col})">${esc(tag)}</span></div>
+      <div class="tx">${esc(r.note)}</div></div></div>`;}).join('');
+
+const FINDINGS=[
+ ['good','✓','Money, not percentages',
+  'A "20% discount" that only touches a third of your kWh is worth less than a flat 6.5% that touches all of it. Every plan here is scored in shekels per year against your own consumption, so headline percentages cannot mislead.'],
+ ['good','✓','Eligibility conditions are shown, not buried',
+  'Some of the best-looking plans are gated — you must already be a gas or telecom customer of that supplier. Those are flagged on the result itself and can be filtered out entirely.'],
+ ['warning','!','Holidays and eves are modelled',
+  'Time-of-use discounts generally do not apply on holidays or holiday eves. The nine statutory rest days plus their eves are computed from the Hebrew calendar, and roughly 16 of them land on Sun–Thu each year, where they actually cost you discount. The clause is documented explicitly only for some suppliers, so the selector lets you apply it narrowly or to every time-of-use plan.'],
+ ['warning','!','Night windows can be read two ways',
+  'A 23:00–07:00 Sun–Thu plan means nights that begin Sun–Thu — suppliers word it "until 07:00 the next day". Matching on the calendar date of each reading instead credits Sunday 00:00–07:00 (really Saturday night) and drops Friday 00:00–07:00 (really Thursday night). The toggle switches between the two readings so you can see what it is worth.'],
+ ['warning','!','Short windows are seasonally biased',
+  'Analysing only the last 3 months and scaling to a year inflates the result if that period is peak summer or winter. The 12-month window is the default for that reason, and a caution appears whenever a shorter one is selected.'],
+ ['good','✓','Savings are on the energy component only',
+  'Private-supplier discounts apply to the consumption component (רכיב הצריכה). The fixed monthly standing charge is never discounted. It cancels out of the comparison, but it means your total-bill saving is slightly below the percentage shown.'],
+];
+$('findings').innerHTML=FINDINGS.map(([lvl,ic,ti,tx])=>
+ `<div class="finding"><div class="ic" style="background:var(--${lvl});${lvl==='warning'?'color:#000':''}">${ic}</div>
+  <div class="bd"><div class="ti">${esc(ti)}</div><div class="tx">${esc(tx)}</div></div></div>`).join('');
+
+$('revDate').textContent='Gathered '+BUILD.reviewsOn+'. Read the caveat below before weighting any of it.';
+$('footer').innerHTML=`Plan data verified ${esc(PLANDATA.verifiedOn)} · built ${esc(BUILD.builtAt)} · `+
+  `<a href="${esc(BUILD.repo)}" target="_blank" rel="noopener">source on GitHub</a>`;
+$('tariff').value=PLANDATA.tariff.agorotPerKwhIncVat;
+const tierPlan0=PLANS.find(p=>p.tiers);
+if(tierPlan0) $('ptier').innerHTML=tierPlan0.tiers.map((t,i)=>
+  `<option value="${i}">${esc(t.label)} — ${pct(t.discount,0)}</option>`).join('');
+else $('tierWrap').classList.add('hidden');
+
+/* ---------- wiring ---------- */
+['win','tariff','meter','elig','nightShift','hol','ptier'].forEach(id=>{
+  const el=$(id); if(el) el.addEventListener('change',render);});
+$('themeBtn').addEventListener('click',()=>{
+  const cur=document.documentElement.getAttribute('data-theme');
+  const dark=cur?cur==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
+  document.documentElement.setAttribute('data-theme',dark?'light':'dark');
+  location.reload();
+});
+const drop=$('drop'),fileIn=$('file');
+drop.addEventListener('click',()=>fileIn.click());
+drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over');});
+drop.addEventListener('dragleave',()=>drop.classList.remove('over'));
+drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');
+  if(e.dataTransfer.files[0]) readFile(e.dataTransfer.files[0]);});
+fileIn.addEventListener('change',e=>{if(e.target.files[0]) readFile(e.target.files[0]);});
+$('loadOther').addEventListener('click',()=>fileIn.click());
+$('clearData').addEventListener('click',()=>{
+  localStorage.removeItem(CACHE_KEY); R=null;
+  $('results').classList.add('hidden'); $('empty').classList.remove('hidden');
+  $('metaLine').textContent='Compare every private supplier plan against your own smart-meter data.';
+});
+function show(name,at){
+  $('empty').classList.add('hidden'); $('results').classList.remove('hidden');
+  $('cacheNote').textContent=name
+    ? `Loaded from ${name}${at?', cached '+new Date(at).toLocaleDateString():''}.`
+    : 'Loaded in this session.';
+  render();
+}
+function readFile(f){
+  const fr=new FileReader();
+  fr.onload=()=>{
+    const res=parseCsv(fr.result);
+    if(!res){ alert('No readings found. Expected an IEC CSV with date, time and kWh columns.'); return; }
+    R=res.R; saveCache(R,f.name); show(f.name,null);
+  };
+  fr.readAsText(f,'utf-8');
+}
+const cached=loadCache();
+if(cached && cached.R.n){ R=cached.R; show(cached.name,cached.at); }
+</script>
+</body>
+</html>

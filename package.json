@@ -1,0 +1,18 @@
+{
+  "name": "israel-electricity-plan-analyzer",
+  "version": "1.0.0",
+  "description": "Compare every Israeli private electricity plan against your own smart-meter data. Runs entirely in the browser.",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "holidays": "node scripts/holidays.mjs 5785 5800 > data/holidays.json",
+    "build": "npm run holidays && node scripts/build.mjs",
+    "scrape": "node scripts/scrape.mjs --json drift.json",
+    "serve": "node --run build && python3 -m http.server 8080",
+    "test": "node scripts/test.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.48.0"
+  },
+  "keywords": ["electricity", "israel", "energy", "smart-meter", "tariff"]
+}

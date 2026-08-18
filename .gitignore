@@ -1,0 +1,14 @@
+# ---------------------------------------------------------------
+# Personal meter data must NEVER be committed. IEC exports contain
+# your name, address, contract number and full consumption history.
+# ---------------------------------------------------------------
+*.csv
+meterdata*
+drift.json
+_site/
+
+node_modules/
+npm-debug.log*
+.DS_Store
+.env
+.env.*
