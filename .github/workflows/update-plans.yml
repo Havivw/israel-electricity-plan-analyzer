@@ -75,14 +75,32 @@ jobs:
             echo "Nothing to commit."
           fi
 
+      # Exit 20 = a readable page contradicts our data (real signal, opens an issue).
+      # Exit 21 = some pages were unreachable (bot protection / layout) — noted in the
+      # summary only. Raising an issue for that would train everyone to ignore the alert.
       - name: Scrape suppliers for plan drift
         if: steps.gate.outputs.run == 'true'
         id: scrape
-        continue-on-error: true
-        run: node scripts/scrape.mjs --json drift.json
+        run: |
+          set +e
+          node scripts/scrape.mjs --json drift.json | tee scrape.log
+          CODE=${PIPESTATUS[0]}
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Daily plan check"
+            node -e '
+              const r = require("./drift.json");
+              console.log(`Read **${r.suppliersRead}/${r.suppliersTotal}** supplier pages.\n`);
+              if (r.drift.length) { console.log("**Contradictions found:**\n"); for (const d of r.drift) console.log("- " + d); console.log(""); }
+              if (r.unreachable.length) { console.log("<details><summary>Unreachable pages (not a plan change)</summary>\n"); for (const d of r.unreachable) console.log("- " + d); console.log("\n</details>"); }
+              if (!r.drift.length && !r.unreachable.length) console.log("No drift: every plan on file is still advertised as recorded.");
+            ' 2>/dev/null || cat scrape.log
+          } >> "$GITHUB_STEP_SUMMARY"
+          [ "$CODE" = "20" ] || [ "$CODE" = "21" ] || [ "$CODE" = "0" ] && exit 0
+          exit $CODE
 
       - name: Open or update drift issue
-        if: steps.gate.outputs.run == 'true' && steps.scrape.outcome == 'failure'
+        if: steps.gate.outputs.run == 'true' && steps.scrape.outputs.code == '20'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -92,19 +110,25 @@ jobs:
           fi
           TITLE="Plan data may be out of date"
           {
-            echo "The daily check found differences between \`data/plans.json\` and what the suppliers"
-            echo "currently advertise. **These are signals to verify, not confirmed changes** — the"
-            echo "scraper never edits the plan table itself."
+            echo "A supplier page that loaded and could be read **contradicts** \`data/plans.json\`."
+            echo "**These are signals to verify, not confirmed changes** — the scraper never edits"
+            echo "the plan table itself."
             echo ""
-            echo "### What changed"
+            echo "### What contradicts our data"
             node -e '
               const r = require("./drift.json");
               for (const d of r.drift) console.log("- " + d);
-              console.log("\n### Per-supplier status\n");
+              console.log(`\nRead ${r.suppliersRead}/${r.suppliersTotal} supplier pages.\n`);
+              console.log("### Per-supplier status\n");
               console.log("| Supplier | Status | Page |");
               console.log("|---|---|---|");
               for (const x of r.results)
                 console.log(`| ${x.name} | ${x.status} | ${x.url} |`);
+              if (r.unreachable.length) {
+                console.log("\n<details><summary>Unreachable pages — not evidence of a plan change</summary>\n");
+                for (const d of r.unreachable) console.log("- " + d);
+                console.log("\n</details>");
+              }
             '
             echo ""
             echo "### How to resolve"
