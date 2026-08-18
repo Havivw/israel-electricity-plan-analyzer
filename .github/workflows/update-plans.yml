@@ -1,0 +1,134 @@
+name: Daily plan check
+
+# GitHub cron is UTC-only, and Israel alternates between UTC+2 (IST, winter) and
+# UTC+3 (IDT, summer). Firing at both 07:00 and 08:00 UTC covers 10:00 local in
+# either offset; the first step then drops whichever run is not actually 10:00 in
+# Asia/Jerusalem, so exactly one real run happens per day, year round.
+on:
+  schedule:
+    - cron: '0 7,8 * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Run even if it is not 10:00 in Israel'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: daily-plan-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Is it 10:00 in Israel?
+        id: gate
+        run: |
+          HOUR=$(TZ=Asia/Jerusalem date +%H)
+          echo "Israel local hour: $HOUR"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "$HOUR" = "10" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "Not 10:00 local — skipping this trigger."
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.run == 'true'
+
+      - uses: actions/setup-node@v4
+        if: steps.gate.outputs.run == 'true'
+        with:
+          node-version: '20'
+
+      - name: Install Playwright
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          npm install --no-save playwright@1.48.0
+          npx playwright install --with-deps chromium
+
+      - name: Regenerate holidays
+        if: steps.gate.outputs.run == 'true'
+        run: node scripts/holidays.mjs 5785 5800 > data/holidays.json
+
+      - name: Rebuild app
+        if: steps.gate.outputs.run == 'true'
+        env:
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+        run: node scripts/build.mjs
+
+      - name: Commit rebuild if changed
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          if [ -n "$(git status --porcelain index.html data/holidays.json)" ]; then
+            git config user.name  "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add index.html data/holidays.json
+            git commit -m "chore: rebuild app (holidays/data refresh)"
+            git push
+          else
+            echo "Nothing to commit."
+          fi
+
+      - name: Scrape suppliers for plan drift
+        if: steps.gate.outputs.run == 'true'
+        id: scrape
+        continue-on-error: true
+        run: node scripts/scrape.mjs --json drift.json
+
+      - name: Open or update drift issue
+        if: steps.gate.outputs.run == 'true' && steps.scrape.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ ! -f drift.json ]; then
+            echo "Scraper failed before writing a report; nothing to file."
+            exit 0
+          fi
+          TITLE="Plan data may be out of date"
+          {
+            echo "The daily check found differences between \`data/plans.json\` and what the suppliers"
+            echo "currently advertise. **These are signals to verify, not confirmed changes** — the"
+            echo "scraper never edits the plan table itself."
+            echo ""
+            echo "### What changed"
+            node -e '
+              const r = require("./drift.json");
+              for (const d of r.drift) console.log("- " + d);
+              console.log("\n### Per-supplier status\n");
+              console.log("| Supplier | Status | Page |");
+              console.log("|---|---|---|");
+              for (const x of r.results)
+                console.log(`| ${x.name} | ${x.status} | ${x.url} |`);
+            '
+            echo ""
+            echo "### How to resolve"
+            echo "1. Open each flagged supplier page and read the plan terms yourself."
+            echo "2. If a plan really changed, edit \`data/plans.json\` and bump \`verifiedOn\`."
+            echo "3. Run \`npm run build\` and commit."
+            echo "4. If nothing changed, the supplier probably just restyled the page — close this issue."
+            echo ""
+            echo "_Checked $(TZ=Asia/Jerusalem date '+%Y-%m-%d %H:%M %Z')_"
+          } > body.md
+          EXISTING=$(gh issue list --state open --label plan-drift --json number --jq '.[0].number')
+          if [ -n "$EXISTING" ]; then
+            gh issue comment "$EXISTING" --body-file body.md
+            echo "Commented on existing issue #$EXISTING"
+          else
+            gh label create plan-drift --color FBCA04 --description "Supplier plan terms may have changed" 2>/dev/null || true
+            gh issue create --title "$TITLE" --label plan-drift --body-file body.md
+          fi
+
+      - name: Upload drift report
+        if: steps.gate.outputs.run == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: drift-report
+          path: drift.json
+          if-no-files-found: ignore
+          retention-days: 30
