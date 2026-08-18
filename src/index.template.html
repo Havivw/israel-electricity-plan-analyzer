@@ -139,6 +139,10 @@ ol.steps li{margin-bottom:6px}
     <div class="drop" id="drop"><b>Drop your IEC consumption CSV here</b>
       or click to choose a file
       <input type="file" id="file" accept=".csv,text/csv" hidden></div>
+    <label class="check" style="justify-content:center;margin-top:12px">
+      <input type="checkbox" id="remember">
+      Remember my readings in this browser, so I don't have to upload again</label>
+    <p class="note" style="margin-top:2px">Off by default. Leave it off and your data lives only in this tab — closing it forgets everything. Tick it and the readings are stored in this browser's <code>localStorage</code>; they still never leave your device, but they will persist on this machine until you clear them.</p>
     <ol class="steps">
       <li>Sign in to your personal area at <a href="https://www.iec.co.il/consumption-info-menu" target="_blank" rel="noopener">חברת החשמל</a>.</li>
       <li>Request the consumption data file (נתוני צריכה) for the last 12 months — it arrives by email in a few minutes.</li>
@@ -272,7 +276,7 @@ ol.steps li{margin-bottom:6px}
     <button id="loadOther" class="toggle" style="position:static">Load a different CSV</button>
     <button id="clearData" class="toggle" style="position:static">Forget my data</button>
   </div>
-  <p class="note">Your readings are cached in this browser's localStorage so you don't have to re-upload. They never leave your device. “Forget my data” erases the cache.</p>
+  <p class="note">Readings are kept only if you ticked “remember” when uploading — that box is off by default, so nothing is written to disk unless you ask for it. Either way your data never leaves this device: there is no backend and no analytics. “Forget my data” erases anything stored and returns to the upload screen.</p>
 </div>
 
 </div><!-- /results -->
@@ -710,9 +714,12 @@ $('clearData').addEventListener('click',()=>{
 });
 function show(name,at){
   $('empty').classList.add('hidden'); $('results').classList.remove('hidden');
-  $('cacheNote').textContent=name
-    ? `Loaded from ${name}${at?', cached '+new Date(at).toLocaleDateString():''}.`
-    : 'Loaded in this session.';
+  const stored=!!localStorage.getItem(CACHE_KEY);
+  $('cacheNote').innerHTML=(name?`Loaded from <b>${esc(name)}</b>. `:'Loaded in this session. ')+
+    (stored
+      ? `Stored in this browser${at?' since '+new Date(at).toLocaleDateString():''} — it will still be here next time you open this page.`
+      : `<b>Not stored.</b> These readings live only in this tab; close it and they are gone.`);
+  $('clearData').style.display=stored?'':'none';
   render();
 }
 function readFile(f){
@@ -720,7 +727,10 @@ function readFile(f){
   fr.onload=()=>{
     const res=parseCsv(fr.result);
     if(!res){ alert('No readings found. Expected an IEC CSV with date, time and kWh columns.'); return; }
-    R=res.R; saveCache(R,f.name); show(f.name,null);
+    R=res.R;
+    // Opt-in only: never persist personal consumption data without an explicit tick.
+    if($('remember').checked) saveCache(R,f.name); else localStorage.removeItem(CACHE_KEY);
+    show(f.name,null);
   };
   fr.readAsText(f,'utf-8');
 }

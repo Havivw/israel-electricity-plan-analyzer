@@ -46,7 +46,7 @@ Then get your data:
 2. Request the consumption file (נתוני צריכה) for the last 12 months. It arrives by email within minutes.
 3. Drop the CSV onto the page.
 
-Your readings are cached in `localStorage` so you only upload once. "Forget my data" clears it.
+By default your readings are held **in the tab only** — close it and they are gone. Tick *"remember my readings in this browser"* on the upload screen if you would rather not re-upload each visit; that stores them in `localStorage` on your machine. Either way nothing is transmitted. "Forget my data" erases anything stored.
 
 > **No smart meter?** Only flat-discount plans are available to you. The table marks the rest as unavailable — switch the *Meter* control to *Basic*.
 
@@ -124,7 +124,9 @@ Covers the parts that fail silently: the Hebrew calendar (against independently 
 
 ## Privacy
 
-`.gitignore` excludes `*.csv` and `meterdata*`. IEC exports contain your name, address, contract number and full consumption history — **never commit one**. The app has no backend; readings stay in your browser's `localStorage` and are cleared by "Forget my data".
+`.gitignore` excludes `*.csv` and `meterdata*`. IEC exports contain your name, address, contract number and full consumption history — **never commit one**.
+
+The app has no backend, no analytics and no third-party requests. Persisting your readings is **opt-in**: the "remember" box on the upload screen is unticked by default, so consumption data is never written to disk unless you ask. When it is stored it lives in `localStorage` on your own device and is erased by "Forget my data".
 
 ## Accuracy and limits
 
